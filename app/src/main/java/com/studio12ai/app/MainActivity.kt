@@ -62,7 +62,7 @@ fun StudioApp() {
                     "Início" -> HomeScreen { selected = "Criar vídeo" }
                     "Agentes" -> AgentsScreen()
                     "Projetos" -> InfoScreen("Seus projetos", "Seus projetos de vídeo aparecerão aqui.")
-                    "Criar vídeo" -> InfoScreen("Novo vídeo", "O espaço de criação está preparado. A conexão com os serviços de geração de vídeo será configurada na próxima etapa.")
+                    "Criar vídeo" -> CreateVideoScreen()
                     else -> InfoScreen("Configurações", "Preferências do Studio 12 AI.")
                 }
             }
@@ -139,4 +139,60 @@ fun InfoScreen(title: String, description: String) {
     Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(12.dp))
     Text(description, color = Color.LightGray, fontSize = 15.sp, lineHeight = 22.sp)
+}
+
+
+@Composable
+fun CreateVideoScreen() {
+    var idea by remember { mutableStateOf("") }
+    var character by remember { mutableStateOf("") }
+    var scenes by remember { mutableStateOf("3") }
+    var duration by remember { mutableStateOf("30 segundos") }
+    var prepared by remember { mutableStateOf(false) }
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Text("Criar novo vídeo", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Descreva sua ideia e configure seu projeto.", color = Color.LightGray, fontSize = 13.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("IDEIA DO VÍDEO", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = idea, onValueChange = { idea = it; prepared = false }, modifier = Modifier.fillMaxWidth(), label = { Text("O que acontece no vídeo?") }, placeholder = { Text("Ex.: Um rapaz encontra uma cidade abandonada...") }, minLines = 3)
+                    Text("PERSONAGEM PRINCIPAL", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = character, onValueChange = { character = it; prepared = false }, modifier = Modifier.fillMaxWidth(), label = { Text("Descreva o personagem") }, placeholder = { Text("Aparência, roupa e personalidade") })
+                    Text("QUANTIDADE DE CENAS", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = scenes, onValueChange = { scenes = it.filter { c -> c.isDigit() }.take(2); prepared = false }, modifier = Modifier.fillMaxWidth(), label = { Text("Número de cenas") }, singleLine = true)
+                    Text("DURAÇÃO", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("30 segundos", "1 minuto", "3 minutos").forEach { option ->
+                            FilterChip(selected = duration == option, onClick = { duration = option; prepared = false }, label = { Text(option, fontSize = 10.sp) })
+                        }
+                    }
+                    Text("ESTILO VISUAL", color = Neon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Animação 3D cinematográfica • quase realista", color = Color.White, fontSize = 14.sp)
+                    Button(onClick = { prepared = true }, modifier = Modifier.fillMaxWidth(), enabled = idea.isNotBlank() && scenes.isNotBlank()) {
+                        Text("✦  Preparar projeto")
+                    }
+                }
+            }
+        }
+        if (prepared) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF123454)), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("PROJETO ORGANIZADO", color = Neon, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Sua ideia foi organizada com sucesso.", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Ideia: $idea", color = Color.LightGray)
+                        if (character.isNotBlank()) Text("Personagem: $character", color = Color.LightGray)
+                        Text("Cenas: $scenes • Duração: $duration", color = Color.LightGray)
+                        Text("Visual: animação 3D cinematográfica", color = Color.LightGray)
+                        Divider(color = Neon.copy(alpha = 0.35f))
+                        Text("A geração do arquivo de vídeo ainda depende da conexão com um serviço de IA de vídeo. Esta etapa prepara as informações do projeto.", color = Color(0xFFFFD180), fontSize = 12.sp, lineHeight = 18.sp)
+                    }
+                }
+            }
+        }
+    }
 }
