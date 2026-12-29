@@ -1,0 +1,9 @@
+name = "studio-12-ai-backend"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+
+[vars]
+ANTHROPIC_MODEL = "claude-sonnet-4-5"
+FAL_IMAGE_MODEL = "fal-ai/flux/schnell"
+FAL_VIDEO_MODEL = "fal-ai/kling-video/v2.1/standard/image-to-video"
+TRIPO_MODEL = "v3.5-20261108"
