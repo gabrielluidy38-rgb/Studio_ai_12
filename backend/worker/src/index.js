@@ -15,6 +15,27 @@ const requireText = (value, field, max = 6000) => {
   return value.trim();
 };
 
+const MODELS = {
+  image: "fal-ai/nano-banana-2",
+  video: "minimax/h3/text-to-video",
+  videoFromImage: "minimax/h3/image-to-video",
+  model3d: "tripo3d/h3.5/text-to-3d",
+  voice: "fal-ai/chatterbox/text-to-speech/multilingual"
+};
+
+async function submitFal(env, model, input) {
+  const response = await fetch("https://queue.fal.run/" + model, {
+    method: "POST",
+    headers: {
+      "authorization": "Key " + env.FAL_KEY,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(input)
+  });
+  const data = await response.json();
+  return json({ provider: "fal.ai", model, ...data }, response.status);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -27,83 +48,47 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ app: "Studio 12 AI backend", status: "online", integrations: {
-        claude: Boolean(env.ANTHROPIC_API_KEY),
-        fal: Boolean(env.FAL_KEY),
-        tripo: Boolean(env.TRIPO_API_KEY)
-      }});
+      return json({
+        app: "Studio 12 AI backend",
+        status: "online",
+        provider: "fal.ai",
+        configured: Boolean(env.FAL_KEY),
+        capabilities: ["image", "video", "3d", "voice"]
+      });
     }
 
     if (!env.STUDIO_ACCESS_TOKEN || request.headers.get("x-studio-token") !== env.STUDIO_ACCESS_TOKEN) {
       return json({ error: "Acesso não autorizado." }, 401);
     }
 
+    if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
+    if (!env.FAL_KEY) return json({ error: "A conexão central fal.ai ainda não foi configurada no servidor." }, 503);
+
     try {
       const body = await readBody(request);
 
-      if (url.pathname === "/v1/plan" && request.method === "POST") {
-        if (!env.ANTHROPIC_API_KEY) return json({ error: "Integração Claude ainda não configurada." }, 503);
-        const idea = requireText(body.idea, "a ideia do vídeo");
-        const character = typeof body.character === "string" ? body.character.slice(0, 2000) : "";
-        const response = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-api-key": env.ANTHROPIC_API_KEY,
-            "anthropic-version": "2023-06-01"
-          },
-          body: JSON.stringify({
-            model: env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-            max_tokens: 3000,
-            messages: [{ role: "user", content:
-              "Crie um plano de produção para um vídeo de animação 3D cinematográfica, quase realista. " +
-              "Entregue título, sinopse, descrição visual consistente dos personagens, e cenas numeradas " +
-              "com ação, cenário, câmera, iluminação e prompt visual. Não afirme que o vídeo já foi renderizado.\n" +
-              "IDEIA: " + idea + "\nPERSONAGEM: " + character
-            }]
-          })
-        });
-        const data = await response.json();
-        if (!response.ok) return json({ error: "Falha no Claude.", details: data }, response.status);
-        return json({ text: (data.content || []).filter(x => x.type === "text").map(x => x.text).join("\n") });
-      }
-
-      if (url.pathname === "/v1/image" && request.method === "POST") {
-        if (!env.FAL_KEY || !env.FAL_IMAGE_MODEL) return json({ error: "Integração de imagem fal.ai ainda não configurada." }, 503);
+      if (url.pathname === "/v1/image") {
         const prompt = requireText(body.prompt, "o prompt da imagem");
-        const response = await fetch("https://queue.fal.run/" + env.FAL_IMAGE_MODEL, {
-          method: "POST",
-          headers: { "authorization": "Key " + env.FAL_KEY, "content-type": "application/json" },
-          body: JSON.stringify({ prompt })
-        });
-        const data = await response.json();
-        return json(data, response.status);
+        return await submitFal(env, MODELS.image, { prompt });
       }
 
-      if (url.pathname === "/v1/video" && request.method === "POST") {
-        if (!env.FAL_KEY || !env.FAL_VIDEO_MODEL) return json({ error: "Integração de vídeo fal.ai ainda não configurada." }, 503);
+      if (url.pathname === "/v1/video") {
         const prompt = requireText(body.prompt, "o prompt do vídeo");
-        const payload = { prompt };
-        if (typeof body.image_url === "string" && body.image_url.startsWith("https://")) payload.image_url = body.image_url;
-        const response = await fetch("https://queue.fal.run/" + env.FAL_VIDEO_MODEL, {
-          method: "POST",
-          headers: { "authorization": "Key " + env.FAL_KEY, "content-type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        const data = await response.json();
-        return json(data, response.status);
+        const imageUrl = typeof body.image_url === "string" && body.image_url.startsWith("https://")
+          ? body.image_url : null;
+        const model = imageUrl ? MODELS.videoFromImage : MODELS.video;
+        const input = imageUrl ? { prompt, image_url: imageUrl } : { prompt };
+        return await submitFal(env, model, input);
       }
 
-      if (url.pathname === "/v1/3d/model" && request.method === "POST") {
-        if (!env.TRIPO_API_KEY) return json({ error: "Integração Tripo ainda não configurada." }, 503);
+      if (url.pathname === "/v1/3d/model") {
         const prompt = requireText(body.prompt, "a descrição do modelo 3D");
-        const response = await fetch("https://openapi.tripo3d.ai/v3/generation/text-to-model", {
-          method: "POST",
-          headers: { "authorization": "Bearer " + env.TRIPO_API_KEY, "content-type": "application/json" },
-          body: JSON.stringify({ prompt, model: env.TRIPO_MODEL || "v3.5-20261108", texture: true, pbr: true })
-        });
-        const data = await response.json();
-        return json(data, response.status);
+        return await submitFal(env, MODELS.model3d, { prompt });
+      }
+
+      if (url.pathname === "/v1/voice") {
+        const text = requireText(body.text, "o texto da narração", 300);
+        return await submitFal(env, MODELS.voice, { text, voice: "portuguese" });
       }
 
       return json({ error: "Rota não encontrada." }, 404);
