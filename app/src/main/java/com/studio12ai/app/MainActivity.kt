@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,8 +50,14 @@ fun StudioApp() {
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Navy, Color(0xFF0B1D34)))).padding(padding).padding(20.dp)) {
-                Text("STUDIO 12 AI", color = Neon, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Spacer(Modifier.height(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StudioLogo()
+                    Column {
+                        Text("STUDIO 12 AI", color = Neon, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                        Text("ESTÚDIO DE CRIAÇÃO", color = Color.LightGray, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    }
+                }
+                Spacer(Modifier.height(22.dp))
                 when(selected) {
                     "Início" -> HomeScreen { selected = "Criar vídeo" }
                     "Agentes" -> AgentsScreen()
@@ -59,6 +66,26 @@ fun StudioApp() {
                     else -> InfoScreen("Configurações", "Preferências do Studio 12 AI.")
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+fun StudioLogo() {
+    Box(
+        modifier = Modifier
+            .size(54.dp)
+            .background(Brush.linearGradient(listOf(Color(0xFF123B70), Color(0xFF071426))), RoundedCornerShape(16.dp))
+            .border(1.5.dp, Neon, RoundedCornerShape(16.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("S", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                Text("12", color = Neon, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Text("▶ AI", color = Neon, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
     }
 }
